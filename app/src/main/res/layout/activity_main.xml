@@ -2,58 +2,58 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:gravity="center"
     android:orientation="vertical"
-    android:padding="16dp"
-    android:gravity="center">
+    android:padding="16dp">
 
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
+        android:layout_marginBottom="16dp"
         android:text="Mundo do Wumpus"
         android:textSize="24sp"
-        android:textStyle="bold"
-        android:layout_marginBottom="16dp" />
+        android:textStyle="bold" />
 
     <TextView
         android:id="@+id/scoreText"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
+        android:layout_marginBottom="8dp"
         android:text="Pontuação: 0"
-        android:textSize="18sp"
-        android:layout_marginBottom="8dp" />
+        android:textSize="18sp" />
 
     <TextView
         android:id="@+id/statusText"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="Posição: (1, 1)"
-        android:textSize="16sp"
         android:layout_marginBottom="16dp"
-        android:textAlignment="center" />
+        android:text="Posição: (1, 1)"
+        android:textAlignment="center"
+        android:textSize="16sp" />
 
     <GridLayout
         android:id="@+id/gridLayout"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
+        android:layout_marginBottom="16dp"
         android:columnCount="4"
-        android:rowCount="4"
-        android:layout_marginBottom="16dp" />
+        android:rowCount="4" />
 
     <!-- Controles WASD -->
     <LinearLayout
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:layout_marginBottom="16dp">
+        android:layout_marginBottom="16dp"
+        android:orientation="vertical">
 
         <Button
             android:id="@+id/buttonW"
             android:layout_width="60dp"
             android:layout_height="60dp"
+            android:layout_gravity="center"
             android:text="W"
             android:textSize="20sp"
-            android:textStyle="bold"
-            android:layout_gravity="center" />
+            android:textStyle="bold" />
 
         <LinearLayout
             android:layout_width="wrap_content"
@@ -72,11 +72,11 @@
                 android:id="@+id/buttonS"
                 android:layout_width="60dp"
                 android:layout_height="60dp"
+                android:layout_marginLeft="8dp"
+                android:layout_marginRight="8dp"
                 android:text="S"
                 android:textSize="20sp"
-                android:textStyle="bold"
-                android:layout_marginLeft="8dp"
-                android:layout_marginRight="8dp" />
+                android:textStyle="bold" />
 
             <Button
                 android:id="@+id/buttonD"
@@ -92,60 +92,60 @@
     <LinearLayout
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:orientation="horizontal"
         android:layout_marginBottom="16dp"
-        android:gravity="center">
+        android:gravity="center"
+        android:orientation="horizontal">
 
         <Button
             android:id="@+id/shootButton"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="🏹 Atirar (Q)"
-            android:textSize="16sp"
+            android:layout_marginRight="8dp"
             android:padding="12dp"
-            android:layout_marginRight="8dp" />
+            android:text="🏹 Atirar (Q)"
+            android:textSize="16sp" />
 
         <Button
             android:id="@+id/buttonR"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="🔄 Rotacionar (R)"
-            android:textSize="16sp"
+            android:layout_marginRight="8dp"
             android:padding="12dp"
-            android:layout_marginRight="8dp" />
+            android:text="🔄 Rotacionar (R)"
+            android:textSize="16sp" />
 
         <Button
             android:id="@+id/grabButton"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:padding="12dp"
             android:text="💰 Catar (E)"
-            android:textSize="16sp"
-            android:padding="12dp" />
+            android:textSize="16sp" />
     </LinearLayout>
 
     <Button
         android:id="@+id/newGameButton"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
+        android:padding="12dp"
         android:text="Novo Jogo"
-        android:textSize="16sp"
-        android:padding="12dp" />
+        android:textSize="16sp" />
 
     <Button
         android:id="@+id/aiPlayButton"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="Jogar IA"
-        android:textSize="16sp"
+        android:layout_marginTop="8dp"
         android:padding="12dp"
-        android:layout_marginTop="8dp"/>
+        android:text="Jogar IA"
+        android:textSize="16sp" />
 
     <!-- TextView das Instruções dentro de um ScrollView -->
     <ScrollView
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_weight="1"
         android:layout_marginTop="16dp"
+        android:layout_weight="1"
         android:background="#f0f0f0"
         android:padding="8dp">
 
@@ -153,8 +153,8 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="CONTROLES:\n• W, A, S, D = Mover\n• Q = Atirar flecha\n• E = Catar ouro\n• R = Rotacionar\n\nELEMENTOS:\n• 👹 = Wumpus, ⚫ = Poço, ✨ = Ouro\n• ⬆️➡️⬇️⬅️ = Jogador, ✅ = Visitado\n• 🤢 = Cheiro, 💨 = Brisa, 🌟 = Brilho"
-            android:textSize="12sp"
-            android:textAlignment="center" />
+            android:textAlignment="center"
+            android:textSize="12sp" />
     </ScrollView>
 
 </LinearLayout>

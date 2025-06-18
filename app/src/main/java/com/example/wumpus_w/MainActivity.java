@@ -1,16 +1,18 @@
 package com.example.wumpus_w;
 
+import android.annotation.SuppressLint;
 import android.app.AlertDialog;
 import android.content.DialogInterface;
 import android.os.Bundle;
 import android.os.Handler;
 import android.view.KeyEvent;
-import android.view.View;
 import android.widget.Button;
 import android.widget.GridLayout;
 import android.widget.TextView;
 import android.widget.Toast;
+
 import androidx.appcompat.app.AppCompatActivity;
+
 import java.util.ArrayList;
 import java.util.LinkedList;
 import java.util.List;
@@ -156,11 +158,16 @@ public class MainActivity extends AppCompatActivity {
 
     private String getPlayerEmoji() {
         switch (direction) {
-            case 0: return EMOJI_PLAYER_N;
-            case 1: return EMOJI_PLAYER_E;
-            case 2: return EMOJI_PLAYER_S;
-            case 3: return EMOJI_PLAYER_W;
-            default: return EMOJI_PLAYER_N;
+            case 0:
+                return EMOJI_PLAYER_N;
+            case 1:
+                return EMOJI_PLAYER_E;
+            case 2:
+                return EMOJI_PLAYER_S;
+            case 3:
+                return EMOJI_PLAYER_W;
+            default:
+                return EMOJI_PLAYER_N;
         }
     }
 
@@ -177,10 +184,18 @@ public class MainActivity extends AppCompatActivity {
 
         int deltaRow = 0, deltaCol = 0;
         switch (direction) {
-            case 0: deltaRow = -1; break; // Norte
-            case 1: deltaCol = 1; break;  // Leste
-            case 2: deltaRow = 1; break;  // Sul
-            case 3: deltaCol = -1; break; // Oeste
+            case 0:
+                deltaRow = -1;
+                break; // Norte
+            case 1:
+                deltaCol = 1;
+                break;  // Leste
+            case 2:
+                deltaRow = 1;
+                break;  // Sul
+            case 3:
+                deltaCol = -1;
+                break; // Oeste
         }
 
         // A flecha atravessa várias casas na direção atual
@@ -219,8 +234,8 @@ public class MainActivity extends AppCompatActivity {
                     // Se a IA atirou e matou, atualiza o conhecimento dela
                     aiKnowledge[currentRow][currentCol] = AI_STATE_VISITED_EMPTY; // A sala agora está vazia para a IA
                     // Remove qualquer marcação de POTENTIAL/KNOWN WUMPUS nas salas adjacentes
-                    int[][] adjDirs = {{-1,0}, {1,0}, {0,-1}, {0,1}};
-                    for(int[] adjDir : adjDirs) {
+                    int[][] adjDirs = {{-1, 0}, {1, 0}, {0, -1}, {0, 1}};
+                    for (int[] adjDir : adjDirs) {
                         int ar = currentRow + adjDir[0];
                         int ac = currentCol + adjDir[1];
                         if (ar >= 0 && ar < GRID_SIZE && ac >= 0 && ac < GRID_SIZE) {
@@ -257,8 +272,8 @@ public class MainActivity extends AppCompatActivity {
         if (isAiPlaying && gameBoard.getRoom(playerRow, playerCol) == GameBoard.GOLD) {
             aiKnowledge[playerRow][playerCol] = AI_STATE_VISITED_EMPTY; // A sala agora está vazia para a IA
             // Remove qualquer marcação de KNOWN_GOLD em outras salas (embora só deva haver um)
-            for(int i=0; i<GRID_SIZE; i++) {
-                for(int j=0; j<GRID_SIZE; j++) {
+            for (int i = 0; i < GRID_SIZE; i++) {
+                for (int j = 0; j < GRID_SIZE; j++) {
                     if (aiKnowledge[i][j] == AI_STATE_KNOWN_GOLD && (i != playerRow || j != playerCol)) {
                         aiKnowledge[i][j] = AI_STATE_UNKNOWN;
                     }
@@ -451,7 +466,7 @@ public class MainActivity extends AppCompatActivity {
         boolean hasBreeze = false;
         boolean hasGlitter = false;
 
-        int[][] directions = {{-1,0}, {1,0}, {0,-1}, {0,1}}; // Norte, Sul, Oeste, Leste
+        int[][] directions = {{-1, 0}, {1, 0}, {0, -1}, {0, 1}}; // Norte, Sul, Oeste, Leste
 
         for (int[] dir : directions) {
             int r = playerRow + dir[0];
@@ -515,7 +530,7 @@ public class MainActivity extends AppCompatActivity {
         // - Se a sala atual TEM brisa, a adjacente pode ter Poço (marca POTENTIAL_PIT, a menos que já seja KNOWN_WUMPUS).
         // Esta lógica precisa ser cuidadosa para não sobrescrever conhecimento mais certo (KNOWN) com potencial.
 
-        int[][] adjDirs = {{-1,0}, {1,0}, {0,-1}, {0,1}};
+        int[][] adjDirs = {{-1, 0}, {1, 0}, {0, -1}, {0, 1}};
         for (int[] dir : adjDirs) {
             int r = playerRow + dir[0];
             int c = playerCol + dir[1];
@@ -579,7 +594,7 @@ public class MainActivity extends AppCompatActivity {
 
                     if (!realStench && !realBreeze) {
                         // Sala visitada é segura (sem pistas)
-                        int[][] adjDirs = {{-1,0}, {1,0}, {0,-1}, {0,1}};
+                        int[][] adjDirs = {{-1, 0}, {1, 0}, {0, -1}, {0, 1}};
                         for (int[] dir : adjDirs) {
                             int ar = r + dir[0];
                             int ac = c + dir[1];
@@ -610,7 +625,7 @@ public class MainActivity extends AppCompatActivity {
                     boolean realBreeze = isAdjacentToReal(r, c, GameBoard.PIT);
 
                     if (realStench || realBreeze) {
-                        int[][] adjDirs = {{-1,0}, {1,0}, {0,-1}, {0,1}};
+                        int[][] adjDirs = {{-1, 0}, {1, 0}, {0, -1}, {0, 1}};
                         List<int[]> potentialDanger = new ArrayList<>();
                         List<int[]> safeOrVisitedAdj = new ArrayList<>();
 
@@ -653,7 +668,7 @@ public class MainActivity extends AppCompatActivity {
 
     // Helper para a IA verificar o conteúdo real do tabuleiro (para obter pistas)
     private boolean isAdjacentToReal(int row, int col, int type) {
-        int[][] directions = {{-1,0}, {1,0}, {0,-1}, {0,1}};
+        int[][] directions = {{-1, 0}, {1, 0}, {0, -1}, {0, 1}};
         for (int[] dir : directions) {
             int r = row + dir[0];
             int c = col + dir[1];
@@ -709,7 +724,7 @@ public class MainActivity extends AppCompatActivity {
         int[] knownWumpusLocation = null;
         int[] knownGoldLocation = null; // Já tratado na Prioridade 1 e 2, mas manter aqui para clareza
 
-        int[][] adjDirs = {{-1,0}, {1,0}, {0,-1}, {0,1}}; // Norte, Sul, Oeste, Leste
+        int[][] adjDirs = {{-1, 0}, {1, 0}, {0, -1}, {0, 1}}; // Norte, Sul, Oeste, Leste
         int[] directionValues = {0, 2, 3, 1}; // Mapeamento para o valor da direção (N, S, O, L)
 
         for (int i = 0; i < adjDirs.length; i++) {
@@ -782,7 +797,7 @@ public class MainActivity extends AppCompatActivity {
         queue.add(initialPath);
         visited[startR][startC] = true;
 
-        int[][] dirs = {{-1,0}, {1,0}, {0,-1}, {0,1}};
+        int[][] dirs = {{-1, 0}, {1, 0}, {0, -1}, {0, 1}};
 
         while (!queue.isEmpty()) {
             List<int[]> currentPath = queue.poll();
@@ -908,13 +923,22 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
+    @SuppressLint("SetTextI18n")
     private void updateStatus() {
         String directionText = "";
         switch (direction) {
-            case 0: directionText = "Norte"; break;
-            case 1: directionText = "Leste"; break;
-            case 2: directionText = "Sul"; break;
-            case 3: directionText = "Oeste"; break;
+            case 0:
+                directionText = "Norte";
+                break;
+            case 1:
+                directionText = "Leste";
+                break;
+            case 2:
+                directionText = "Sul";
+                break;
+            case 3:
+                directionText = "Oeste";
+                break;
         }
 
         statusText.setText("Posição: (" + (playerRow + 1) + ", " + (playerCol + 1) + ") | Direção: " + directionText);
