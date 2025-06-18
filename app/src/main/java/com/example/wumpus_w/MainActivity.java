@@ -1,18 +1,16 @@
 package com.example.wumpus_w;
 
-import android.annotation.SuppressLint;
 import android.app.AlertDialog;
 import android.content.DialogInterface;
 import android.os.Bundle;
 import android.os.Handler;
 import android.view.KeyEvent;
+import android.view.View;
 import android.widget.Button;
 import android.widget.GridLayout;
 import android.widget.TextView;
 import android.widget.Toast;
-
 import androidx.appcompat.app.AppCompatActivity;
-
 import java.util.ArrayList;
 import java.util.LinkedList;
 import java.util.List;
@@ -153,21 +151,16 @@ public class MainActivity extends AppCompatActivity {
         buttons[playerRow][playerCol].setText(getPlayerEmoji());
 
         // Atualiza o status para mostrar a nova direção
-        updateStatus();
+        updateStatus(); // Chama updateStatus para atualizar a posição/direção no statusText
     }
 
     private String getPlayerEmoji() {
         switch (direction) {
-            case 0:
-                return EMOJI_PLAYER_N;
-            case 1:
-                return EMOJI_PLAYER_E;
-            case 2:
-                return EMOJI_PLAYER_S;
-            case 3:
-                return EMOJI_PLAYER_W;
-            default:
-                return EMOJI_PLAYER_N;
+            case 0: return EMOJI_PLAYER_N;
+            case 1: return EMOJI_PLAYER_E;
+            case 2: return EMOJI_PLAYER_S;
+            case 3: return EMOJI_PLAYER_W;
+            default: return EMOJI_PLAYER_N;
         }
     }
 
@@ -184,18 +177,10 @@ public class MainActivity extends AppCompatActivity {
 
         int deltaRow = 0, deltaCol = 0;
         switch (direction) {
-            case 0:
-                deltaRow = -1;
-                break; // Norte
-            case 1:
-                deltaCol = 1;
-                break;  // Leste
-            case 2:
-                deltaRow = 1;
-                break;  // Sul
-            case 3:
-                deltaCol = -1;
-                break; // Oeste
+            case 0: deltaRow = -1; break; // Norte
+            case 1: deltaCol = 1; break;  // Leste
+            case 2: deltaRow = 1; break;  // Sul
+            case 3: deltaCol = -1; break; // Oeste
         }
 
         // A flecha atravessa várias casas na direção atual
@@ -234,8 +219,8 @@ public class MainActivity extends AppCompatActivity {
                     // Se a IA atirou e matou, atualiza o conhecimento dela
                     aiKnowledge[currentRow][currentCol] = AI_STATE_VISITED_EMPTY; // A sala agora está vazia para a IA
                     // Remove qualquer marcação de POTENTIAL/KNOWN WUMPUS nas salas adjacentes
-                    int[][] adjDirs = {{-1, 0}, {1, 0}, {0, -1}, {0, 1}};
-                    for (int[] adjDir : adjDirs) {
+                    int[][] adjDirs = {{-1,0}, {1,0}, {0,-1}, {0,1}};
+                    for(int[] adjDir : adjDirs) {
                         int ar = currentRow + adjDir[0];
                         int ac = currentCol + adjDir[1];
                         if (ar >= 0 && ar < GRID_SIZE && ac >= 0 && ac < GRID_SIZE) {
@@ -272,8 +257,8 @@ public class MainActivity extends AppCompatActivity {
         if (isAiPlaying && gameBoard.getRoom(playerRow, playerCol) == GameBoard.GOLD) {
             aiKnowledge[playerRow][playerCol] = AI_STATE_VISITED_EMPTY; // A sala agora está vazia para a IA
             // Remove qualquer marcação de KNOWN_GOLD em outras salas (embora só deva haver um)
-            for (int i = 0; i < GRID_SIZE; i++) {
-                for (int j = 0; j < GRID_SIZE; j++) {
+            for(int i=0; i<GRID_SIZE; i++) {
+                for(int j=0; j<GRID_SIZE; j++) {
                     if (aiKnowledge[i][j] == AI_STATE_KNOWN_GOLD && (i != playerRow || j != playerCol)) {
                         aiKnowledge[i][j] = AI_STATE_UNKNOWN;
                     }
@@ -294,7 +279,7 @@ public class MainActivity extends AppCompatActivity {
             Toast.makeText(this, "Você pegou o ouro! +1000 pontos", Toast.LENGTH_LONG).show();
 
             // Verificar se está de volta ao início para vencer
-            if (playerRow == 0 && playerCol == 0) {
+            if (hasGold && playerRow == 0 && playerCol == 0) { // Verifica hasGold também na condição de vitória
                 gameOver("Você escapou com o ouro! Vitória perfeita!", true);
             }
         } else {
@@ -303,7 +288,7 @@ public class MainActivity extends AppCompatActivity {
                 Toast.makeText(this, "Não há ouro aqui!", Toast.LENGTH_SHORT).show();
             }
         }
-        updateStatus();
+        updateStatus(); // Atualiza o status após pegar o ouro
     }
 
     private void updateArrowsDisplay() {
@@ -370,8 +355,17 @@ public class MainActivity extends AppCompatActivity {
         buttons[0][0].setBackgroundColor(getResources().getColor(android.R.color.holo_green_light));
         gameBoard.visit(0, 0);
         aiVisited[0][0] = true; // IA sabe que visitou (0,0)
+
+        // Verifica a sala inicial (0,0) para pistas e atualiza conhecimento da IA
+        checkCurrentRoom();
+
+        // Se estiver no modo IA, atualiza o conhecimento inicial
+        if (isAiPlaying && !gameOver) {
+            updateAIKnowledgeFromCurrentRoomClues();
+            updateAIKnowledge();
+        }
+        // Sempre atualiza o statusText inicial (mostrará posição/direção ou pistas se houver)
         updateStatus();
-        checkCurrentRoom(); // Verifica a sala inicial (0,0) para pistas e atualiza conhecimento da IA
     }
 
     private void movePlayer(int newRow, int newCol) {
@@ -402,7 +396,7 @@ public class MainActivity extends AppCompatActivity {
         buttons[playerRow][playerCol].setText(getPlayerEmoji()); // Mostra o jogador como seta na nova posição
         buttons[playerRow][playerCol].setBackgroundColor(getResources().getColor(android.R.color.holo_green_light));
 
-        // Verifica o conteúdo da nova sala
+        // Verifica o conteúdo da nova sala (pode chamar gameOver)
         checkCurrentRoom();
 
         // --- MUDANÇA AQUI: Se a IA acabou de entrar na sala do ouro, catar imediatamente ---
@@ -414,10 +408,12 @@ public class MainActivity extends AppCompatActivity {
         // ---------------------------------------------------------------------------------
 
         // Se estiver no modo IA, atualiza o conhecimento da IA após o movimento e verificação da sala
+        // Certifica-se de que o jogo não acabou antes de atualizar o conhecimento da IA para a próxima jogada
         if (isAiPlaying && !gameOver) {
             updateAIKnowledgeFromCurrentRoomClues(); // Processa pistas da sala atual
             updateAIKnowledge(); // Faz deduções gerais
         }
+        // Sempre atualiza o statusText após um movimento, exibindo pistas ou posição
         updateStatus();
     }
 
@@ -427,46 +423,15 @@ public class MainActivity extends AppCompatActivity {
                 newCol >= 0 && newCol < GRID_SIZE;
     }
 
-    private void checkCurrentRoom() {
-        if (gameOver) return;
-
-        int roomType = gameBoard.getRoom(playerRow, playerCol);
-        switch (roomType) {
-            case GameBoard.WUMPUS:
-                // Se o Wumpus está na sala do jogador, fim de jogo (a menos que já esteja morto no gameBoard)
-                gameOver("Você foi devorado pelo Wumpus! Fim de jogo.", false);
-                break;
-            case GameBoard.PIT:
-                // Se um poço está na sala do jogador, fim de jogo
-                gameOver("Você caiu em um poço! Fim de jogo.", false);
-                break;
-            case GameBoard.GOLD:
-                // Se o ouro está na sala do jogador, apenas mostra a pista.
-                // Pegar o ouro requer o botão/tecla Catar (tratado em movePlayer para IA).
-                showClues();
-                break;
-            case GameBoard.EMPTY:
-                // Se a sala está vazia, verifica se tem ouro e está no início para vencer
-                if (hasGold && playerRow == 0 && playerCol == 0) {
-                    gameOver("Você escapou com o ouro! Vitória perfeita!", true);
-                } else {
-                    showClues(); // Mostra pistas das salas adjacentes
-                }
-                break;
-        }
-        // A atualização do conhecimento da IA a partir das pistas da sala atual
-        // foi movida para o final de movePlayer, após checkCurrentRoom,
-        // para garantir que a IA processe as pistas ANTES da próxima decisão.
-    }
-
-    private void showClues() {
+    // Modificado para retornar a string de pistas
+    private String getCluesString() {
         StringBuilder clues = new StringBuilder("Você sente: ");
         boolean hasClues = false;
         boolean hasStench = false;
         boolean hasBreeze = false;
         boolean hasGlitter = false;
 
-        int[][] directions = {{-1, 0}, {1, 0}, {0, -1}, {0, 1}}; // Norte, Sul, Oeste, Leste
+        int[][] directions = {{-1,0}, {1,0}, {0,-1}, {0,1}}; // Norte, Sul, Oeste, Leste
 
         for (int[] dir : directions) {
             int r = playerRow + dir[0];
@@ -492,11 +457,40 @@ public class MainActivity extends AppCompatActivity {
         }
 
         if (!hasClues) {
-            clues.append("Nada de especial.");
+            return ""; // Retorna string vazia se não houver pistas
+        } else {
+            return clues.toString(); // Retorna a string de pistas
         }
-
-        statusText.setText(clues.toString());
     }
+
+    // checkCurrentRoom agora apenas verifica o conteúdo da sala e chama gameOver se necessário
+    private void checkCurrentRoom() {
+        if (gameOver) return;
+
+        int roomType = gameBoard.getRoom(playerRow, playerCol);
+        switch (roomType) {
+            case GameBoard.WUMPUS:
+                // Se o Wumpus está na sala do jogador, fim de jogo (a menos que já esteja morto no gameBoard)
+                gameOver("Você foi devorado pelo Wumpus! Fim de jogo.", false);
+                break;
+            case GameBoard.PIT:
+                // Se um poço está na sala do jogador, fim de jogo
+                gameOver("Você caiu em um poço! Fim de jogo.", false);
+                break;
+            case GameBoard.GOLD:
+                // A lógica de pegar ouro está em grabGold() e é chamada em movePlayer para IA
+                // Para o jogador manual, ele precisa apertar o botão
+                break; // Não faz nada além de permitir a IA pegar ou o jogador apertar E
+            case GameBoard.EMPTY:
+                // Verifica condição de vitória se tiver ouro e estiver no início
+                if (hasGold && playerRow == 0 && playerCol == 0) {
+                    gameOver("Você escapou com o ouro! Vitória perfeita!", true);
+                }
+                break;
+        }
+        // As pistas agora são obtidas e exibidas em updateStatus
+    }
+
 
     // --- IA Logic: Update Knowledge from Current Room Clues ---
     private void updateAIKnowledgeFromCurrentRoomClues() {
@@ -530,7 +524,7 @@ public class MainActivity extends AppCompatActivity {
         // - Se a sala atual TEM brisa, a adjacente pode ter Poço (marca POTENTIAL_PIT, a menos que já seja KNOWN_WUMPUS).
         // Esta lógica precisa ser cuidadosa para não sobrescrever conhecimento mais certo (KNOWN) com potencial.
 
-        int[][] adjDirs = {{-1, 0}, {1, 0}, {0, -1}, {0, 1}};
+        int[][] adjDirs = {{-1,0}, {1,0}, {0,-1}, {0,1}};
         for (int[] dir : adjDirs) {
             int r = playerRow + dir[0];
             int c = playerCol + dir[1];
@@ -553,7 +547,7 @@ public class MainActivity extends AppCompatActivity {
                         if (currentState == AI_STATE_UNKNOWN || currentState == AI_STATE_POTENTIAL_PIT) {
                             aiKnowledge[r][c] = AI_STATE_POTENTIAL_WUMPUS;
                         }
-                        // Se a adjacente já era POTENTIAL_WUMPUS, mantém.
+                        // Se a adjacente já era POTENTIAL_Wumpus, mantém.
                         // Se a adjacente era SAFE, isso é uma contradição ou a lógica de SAFE precisa ser mais robusta.
                         // Por enquanto, SAFE tem prioridade sobre POTENTIAL.
                     }
@@ -594,7 +588,7 @@ public class MainActivity extends AppCompatActivity {
 
                     if (!realStench && !realBreeze) {
                         // Sala visitada é segura (sem pistas)
-                        int[][] adjDirs = {{-1, 0}, {1, 0}, {0, -1}, {0, 1}};
+                        int[][] adjDirs = {{-1,0}, {1,0}, {0,-1}, {0,1}};
                         for (int[] dir : adjDirs) {
                             int ar = r + dir[0];
                             int ac = c + dir[1];
@@ -625,7 +619,7 @@ public class MainActivity extends AppCompatActivity {
                     boolean realBreeze = isAdjacentToReal(r, c, GameBoard.PIT);
 
                     if (realStench || realBreeze) {
-                        int[][] adjDirs = {{-1, 0}, {1, 0}, {0, -1}, {0, 1}};
+                        int[][] adjDirs = {{-1,0}, {1,0}, {0,-1}, {0,1}};
                         List<int[]> potentialDanger = new ArrayList<>();
                         List<int[]> safeOrVisitedAdj = new ArrayList<>();
 
@@ -668,7 +662,7 @@ public class MainActivity extends AppCompatActivity {
 
     // Helper para a IA verificar o conteúdo real do tabuleiro (para obter pistas)
     private boolean isAdjacentToReal(int row, int col, int type) {
-        int[][] directions = {{-1, 0}, {1, 0}, {0, -1}, {0, 1}};
+        int[][] directions = {{-1,0}, {1,0}, {0,-1}, {0,1}};
         for (int[] dir : directions) {
             int r = row + dir[0];
             int c = col + dir[1];
@@ -724,7 +718,7 @@ public class MainActivity extends AppCompatActivity {
         int[] knownWumpusLocation = null;
         int[] knownGoldLocation = null; // Já tratado na Prioridade 1 e 2, mas manter aqui para clareza
 
-        int[][] adjDirs = {{-1, 0}, {1, 0}, {0, -1}, {0, 1}}; // Norte, Sul, Oeste, Leste
+        int[][] adjDirs = {{-1,0}, {1,0}, {0,-1}, {0,1}}; // Norte, Sul, Oeste, Leste
         int[] directionValues = {0, 2, 3, 1}; // Mapeamento para o valor da direção (N, S, O, L)
 
         for (int i = 0; i < adjDirs.length; i++) {
@@ -797,7 +791,7 @@ public class MainActivity extends AppCompatActivity {
         queue.add(initialPath);
         visited[startR][startC] = true;
 
-        int[][] dirs = {{-1, 0}, {1, 0}, {0, -1}, {0, 1}};
+        int[][] dirs = {{-1,0}, {1,0}, {0,-1}, {0,1}};
 
         while (!queue.isEmpty()) {
             List<int[]> currentPath = queue.poll();
@@ -868,6 +862,9 @@ public class MainActivity extends AppCompatActivity {
         if (!wasAiPlayingBeforeGameOver) {
             builder.setPositiveButton("OK", new DialogInterface.OnClickListener() {
                 public void onClick(DialogInterface dialog, int which) {
+                    // --- MUDANÇA AQUI: Fechar o diálogo explicitamente ---
+                    dialog.dismiss();
+                    // ----------------------------------------------------
                     startNewGameAfterGameOver(); // Inicia novo jogo após clicar OK (Modo Manual)
                 }
             });
@@ -923,25 +920,26 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
-    @SuppressLint("SetTextI18n")
+    // Modificado para exibir pistas ou posição no statusText
     private void updateStatus() {
-        String directionText = "";
-        switch (direction) {
-            case 0:
-                directionText = "Norte";
-                break;
-            case 1:
-                directionText = "Leste";
-                break;
-            case 2:
-                directionText = "Sul";
-                break;
-            case 3:
-                directionText = "Oeste";
-                break;
+        String clues = getCluesString(); // Obtém as pistas da sala atual
+
+        if (!clues.isEmpty()) {
+            // Se houver pistas, exibe as pistas no statusText
+            statusText.setText(clues);
+        } else {
+            // Se não houver pistas, exibe a posição e direção
+            String directionText = "";
+            switch (direction) {
+                case 0: directionText = "Norte"; break;
+                case 1: directionText = "Leste"; break;
+                case 2: directionText = "Sul"; break;
+                case 3: directionText = "Oeste"; break;
+            }
+            statusText.setText("Posição: (" + (playerRow + 1) + ", " + (playerCol + 1) + ") | Direção: " + directionText);
         }
 
-        statusText.setText("Posição: (" + (playerRow + 1) + ", " + (playerCol + 1) + ") | Direção: " + directionText);
+        // O scoreText é sempre atualizado
         scoreText.setText("Pontuação: " + score + " | Flechas: " + arrows +
                 (hasGold ? " | 💰 TEM OURO!" : ""));
     }
@@ -974,4 +972,4 @@ public class MainActivity extends AppCompatActivity {
             }
         }
     };
-}  //Update
+}
