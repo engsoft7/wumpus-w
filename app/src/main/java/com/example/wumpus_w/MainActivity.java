@@ -57,6 +57,9 @@ public class MainActivity extends AppCompatActivity {
     private static final long AI_MOVE_DELAY = 800;
     private static final long GAME_OVER_DIALOG_DELAY = 2500;
 
+    // Referência para o diálogo de fim de jogo
+    private AlertDialog gameOverDialog;
+
     // --- IA Knowledge Base ---
     // Estados que a IA conhece sobre cada sala
     private static final int AI_STATE_UNKNOWN = 0; // Nunca visitada, sem pistas diretas
@@ -117,8 +120,10 @@ public class MainActivity extends AppCompatActivity {
                 buttons[i][j].setLayoutParams(new GridLayout.LayoutParams());
                 buttons[i][j].setText(EMOJI_UNKNOWN);
                 buttons[i][j].setTextSize(16);
-                buttons[i][j].setMinWidth(120);
-                buttons[i][j].setMinHeight(120);
+                // --- MUDANÇA AQUI: Reduzir o tamanho mínimo dos botões ---
+                buttons[i][j].setMinWidth(80); // Reduzido de 120
+                buttons[i][j].setMinHeight(80); // Reduzido de 120
+                // -------------------------------------------------------
                 buttons[i][j].setEnabled(false); // Desabilitar cliques no grid
                 gridLayout.addView(buttons[i][j]);
             }
@@ -297,7 +302,26 @@ public class MainActivity extends AppCompatActivity {
 
     @Override
     public boolean onKeyDown(int keyCode, KeyEvent event) {
-        if (!isAiPlaying && !gameOver) {
+        // Interceptar Enter/DPAD_CENTER quando o jogo acabou
+        if (gameOver) {
+            // Se o jogo acabou e a tecla Enter ou DPAD_CENTER foi pressionada
+            if (keyCode == KeyEvent.KEYCODE_ENTER || keyCode == KeyEvent.KEYCODE_DPAD_CENTER) {
+                // Verifica se o diálogo de fim de jogo está visível
+                if (gameOverDialog != null && gameOverDialog.isShowing()) {
+                    // Fecha o diálogo e inicia um novo jogo
+                    gameOverDialog.dismiss();
+                    startNewGameAfterGameOver();
+                    return true; // Consome o evento para que não seja processado novamente
+                }
+            }
+            // Para outras teclas quando o jogo acabou, ou se o diálogo não estiver visível,
+            // deixa o sistema lidar com o evento (por exemplo, fechar a atividade com a tecla Voltar)
+            return super.onKeyDown(keyCode, event);
+        }
+
+
+        // Lógica existente para controles WASD, Q, E, R quando o jogo NÃO acabou
+        if (!isAiPlaying) {
             switch (keyCode) {
                 case KeyEvent.KEYCODE_W:
                     movePlayerWASD(-1, 0, 0); // Norte
@@ -399,13 +423,13 @@ public class MainActivity extends AppCompatActivity {
         // Verifica o conteúdo da nova sala (pode chamar gameOver)
         checkCurrentRoom();
 
-        // --- MUDANÇA AQUI: Se a IA acabou de entrar na sala do ouro, catar imediatamente ---
+        // Se a IA acabou de entrar na sala do ouro, catar imediatamente
         // Esta verificação deve vir DEPOIS de checkCurrentRoom, pois checkCurrentRoom pode terminar o jogo
         // se a sala for Wumpus ou Pit.
         if (isAiPlaying && !gameOver && gameBoard.getRoom(playerRow, playerCol) == GameBoard.GOLD && !hasGold) {
             grabGold();
         }
-        // ---------------------------------------------------------------------------------
+
 
         // Se estiver no modo IA, atualiza o conhecimento da IA após o movimento e verificação da sala
         // Certifica-se de que o jogo não acabou antes de atualizar o conhecimento da IA para a próxima jogada
@@ -862,24 +886,26 @@ public class MainActivity extends AppCompatActivity {
         if (!wasAiPlayingBeforeGameOver) {
             builder.setPositiveButton("OK", new DialogInterface.OnClickListener() {
                 public void onClick(DialogInterface dialog, int which) {
-                    // --- MUDANÇA AQUI: Fechar o diálogo explicitamente ---
+                    // Fechar o diálogo explicitamente
                     dialog.dismiss();
-                    // ----------------------------------------------------
                     startNewGameAfterGameOver(); // Inicia novo jogo após clicar OK (Modo Manual)
                 }
             });
         }
 
-        AlertDialog dialog = builder.create();
-        dialog.show(); // Mostra o diálogo
+        // Armazenar a referência do diálogo antes de mostrá-lo
+        gameOverDialog = builder.create();
+        gameOverDialog.show(); // Mostra o diálogo
+
 
         // Se a IA estava jogando, agenda o fechamento automático do diálogo E inicia o novo jogo
         if (wasAiPlayingBeforeGameOver) {
             // Define o texto do botão para "Modo Automático" APÓS o jogo terminar no modo IA
             aiPlayButton.setText("Modo Automático");
             aiHandler.postDelayed(() -> {
-                if (dialog.isShowing()) {
-                    dialog.dismiss(); // Fecha o diálogo
+                // Usar a referência armazenada
+                if (gameOverDialog != null && gameOverDialog.isShowing()) {
+                    gameOverDialog.dismiss(); // Fecha o diálogo
                     startNewGameAfterGameOver(); // Chama explicitamente após fechar o diálogo no modo IA
                 }
             }, GAME_OVER_DIALOG_DELAY); // Atraso antes de fechar
