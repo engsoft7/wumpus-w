@@ -7,7 +7,7 @@ android {
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "com.example.wumpus_w"
+        applicationId = "com.engsoft7.wumpus"
         minSdk = 24
         targetSdk = 35
         versionCode = 1

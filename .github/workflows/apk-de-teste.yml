@@ -3,6 +3,7 @@ name: APK de teste
 # Não assina, não envia nada ao Google Play, não usa chave nenhuma.
 on:
   workflow_dispatch:
+  pull_request:   # TEMPORARIO: so para provar o workflow nos runners publicos
 
 permissions:
   contents: read
