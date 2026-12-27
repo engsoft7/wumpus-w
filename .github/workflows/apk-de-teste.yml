@@ -1,0 +1,30 @@
+name: APK de teste
+# Monta o APK de teste (debug, sem assinatura) quando você aperta "Run workflow".
+# Não assina, não envia nada ao Google Play, não usa chave nenhuma.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  montar:
+    name: Montar APK de teste
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Montar o APK de teste
+        run: ./gradlew assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wumpus-w-apk-de-teste
+          retention-days: 7
+          if-no-files-found: error
+          path: app/build/outputs/apk/debug/*.apk
