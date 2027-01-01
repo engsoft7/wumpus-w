@@ -110,7 +110,7 @@ public class MainActivity extends AppCompatActivity {
         buttonD.setOnClickListener(v -> movePlayerWASD(0, 1, 1));  // Direita (Leste)
 
         // Configurar listeners dos botões de ação e rotação (Q ATIRA, E CATA, R ROTACIONA)
-        shootButton.setOnClickListener(v -> shootArrow());
+        shootButton.setOnClickListener(v -> { if (!isAiPlaying) shootArrow(); });
         grabButton.setOnClickListener(v -> grabGold());
         buttonR.setOnClickListener(v -> rotatePlayer());
 
@@ -170,8 +170,9 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void shootArrow() {
-        if (gameOver || isAiPlaying || arrows <= 0) {
-            if (arrows <= 0) {
+        // O modo automático também atira: barrado aqui, ele parava diante do Wumpus para sempre
+        if (gameOver || arrows <= 0) {
+            if (!gameOver && !isAiPlaying) {
                 Toast.makeText(this, "Você não tem mais flechas!", Toast.LENGTH_SHORT).show();
             }
             return;
@@ -222,7 +223,7 @@ public class MainActivity extends AppCompatActivity {
                 // --- IA Knowledge Update: Wumpus is dead ---
                 if (isAiPlaying) {
                     // Se a IA atirou e matou, atualiza o conhecimento dela
-                    aiKnowledge[currentRow][currentCol] = AI_STATE_VISITED_EMPTY; // A sala agora está vazia para a IA
+                    aiKnowledge[currentRow][currentCol] = AI_STATE_SAFE; // Sem o Wumpus, dá para entrar
                     // Remove qualquer marcação de POTENTIAL/KNOWN WUMPUS nas salas adjacentes
                     int[][] adjDirs = {{-1,0}, {1,0}, {0,-1}, {0,1}};
                     for(int[] adjDir : adjDirs) {
@@ -353,6 +354,7 @@ public class MainActivity extends AppCompatActivity {
         if (isAiPlaying) {
             toggleAiPlay(); // Para a IA se estiver rodando
         }
+        aiHandler.removeCallbacksAndMessages(null);
         wasAiPlayingBeforeGameOver = false;
         gameBoard = new GameBoard(); // Nova instância do tabuleiro
         playerRow = 0;
@@ -759,7 +761,7 @@ public class MainActivity extends AppCompatActivity {
                     // Não precisa break aqui, pode continuar verificando outras opções, mas o ouro terá prioridade na decisão final.
                 } else if (state == AI_STATE_SAFE && !aiVisited[r][c]) {
                     safeUnvisitedMoves.add(new int[]{r, c, directionValues[i]}); // Segura e não visitada
-                } else if (state == AI_STATE_SAFE && aiVisited[r][c]) {
+                } else if (aiVisited[r][c]) {
                     safeVisitedMoves.add(new int[]{r, c, directionValues[i]}); // Segura e visitada (backtrack)
                 } else if (state == AI_STATE_KNOWN_WUMPUS) {
                     knownWumpusLocation = new int[]{r, c, directionValues[i]}; // Wumpus conhecido
@@ -775,6 +777,8 @@ public class MainActivity extends AppCompatActivity {
         int[] nextMove = null;
 
         // Decisão da IA baseada nas prioridades:
+        int[] towardSafeRoom = stepTowardSafeRoom();
+
         if (knownGoldLocation != null) {
             nextMove = knownGoldLocation; // Ir diretamente para o ouro conhecido
         } else if (!safeUnvisitedMoves.isEmpty()) {
@@ -784,12 +788,13 @@ public class MainActivity extends AppCompatActivity {
             direction = knownWumpusLocation[2]; // Virar para o Wumpus
             shootArrow(); // Atirar
             return; // Termina a jogada após atirar
+        } else if (towardSafeRoom != null) {
+            nextMove = towardSafeRoom; // Volta por onde já passou até a sala segura mais perto
+        } else if (!potentialRiskyMoves.isEmpty()) {
+            nextMove = potentialRiskyMoves.get(random.nextInt(potentialRiskyMoves.size())); // Só arrisca sem opção segura
         } else if (!safeVisitedMoves.isEmpty()) {
             // Se não há novas casas seguras, volta para uma casa segura visitada aleatória
             nextMove = safeVisitedMoves.get(random.nextInt(safeVisitedMoves.size()));
-        } else if (!potentialRiskyMoves.isEmpty()) {
-            // Se não há movimentos seguros, arriscar em uma sala potencial
-            nextMove = potentialRiskyMoves.get(random.nextInt(potentialRiskyMoves.size()));
         }
         // Se nextMove ainda for null, a IA está presa ou sem opções viáveis.
 
@@ -802,6 +807,41 @@ public class MainActivity extends AppCompatActivity {
             statusText.setText("IA está presa ou sem movimentos válidos.");
             toggleAiPlay(); // Para o modo automático
         }
+    }
+
+    // Próximo passo até a sala segura e ainda não visitada mais perto. Sem nenhuma,
+    // até uma sala vizinha do Wumpus já descoberto, se ainda houver flecha.
+    // Devolve {linha, coluna, direção}, ou null se não houver aonde ir sem risco.
+    private int[] stepTowardSafeRoom() {
+        List<int[]> best = null;
+        for (int pass = 0; pass < 2 && best == null; pass++) {
+            if (pass == 1 && arrows <= 0) break;
+            for (int r = 0; r < GRID_SIZE; r++) {
+                for (int c = 0; c < GRID_SIZE; c++) {
+                    boolean target = pass == 0
+                            ? aiKnowledge[r][c] == AI_STATE_SAFE && !aiVisited[r][c]
+                            : aiVisited[r][c] && isNextToKnownWumpus(r, c);
+                    if (!target) continue;
+                    List<int[]> path = findPath(playerRow, playerCol, r, c);
+                    if (path != null && path.size() > 1 && (best == null || path.size() < best.size())) {
+                        best = path;
+                    }
+                }
+            }
+        }
+        if (best == null) return null;
+        int[] next = best.get(1);
+        int heading = next[0] < playerRow ? 0 : next[0] > playerRow ? 2 : next[1] > playerCol ? 1 : 3;
+        return new int[]{next[0], next[1], heading};
+    }
+
+    private boolean isNextToKnownWumpus(int row, int col) {
+        for (int[] d : new int[][]{{-1, 0}, {1, 0}, {0, -1}, {0, 1}}) {
+            int r = row + d[0];
+            int c = col + d[1];
+            if (isValidMove(r, c) && aiKnowledge[r][c] == AI_STATE_KNOWN_WUMPUS) return true;
+        }
+        return false;
     }
 
     // --- IA Logic: Pathfinding (BFS) ---
@@ -835,7 +875,8 @@ public class MainActivity extends AppCompatActivity {
                     int state = aiKnowledge[nr][nc];
                     // A IA só considera casas VISITADAS ou conhecidas como SEGURAS para o caminho de volta
                     // Exclui KNOWN_WUMPUS e KNOWN_PIT do caminho seguro
-                    if (state != AI_STATE_KNOWN_WUMPUS && state != AI_STATE_KNOWN_PIT) {
+                    // Volta só pelo que conhece: com o ouro na mão, não vale arriscar atalho
+                    if (aiVisited[nr][nc] || state == AI_STATE_SAFE) {
                         visited[nr][nc] = true;
                         List<int[]> newPath = new ArrayList<>(currentPath);
                         newPath.add(new int[]{nr, nc});
@@ -871,7 +912,9 @@ public class MainActivity extends AppCompatActivity {
         // Isso é útil se o jogador caiu em poço ou foi pego pelo Wumpus
         // Se ele pegou o ouro, a casa já foi atualizada em grabGold()
         if (gameBoard.getRoom(playerRow, playerCol) != GameBoard.GOLD) {
-            new Handler().postDelayed(() -> revealRoomContent(playerRow, playerCol), 500);
+            final int row = playerRow;
+            final int col = playerCol;
+            aiHandler.postDelayed(() -> revealRoomContent(row, col), 500);
         }
 
 
@@ -938,10 +981,19 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
+    @Override
+    protected void onDestroy() {
+        // Sem isto, a próxima jogada automática mexia numa tela que já fechou
+        aiHandler.removeCallbacksAndMessages(null);
+        if (gameOverDialog != null) gameOverDialog.dismiss();
+        super.onDestroy();
+    }
+
     private void startNewGameAfterGameOver() {
+        boolean resumeAi = wasAiPlayingBeforeGameOver; // initializeGame() apaga essa marca
         initializeGame(); // Reinicia o jogo
         // Se a IA estava jogando antes do fim do jogo, reativa-a
-        if (wasAiPlayingBeforeGameOver) {
+        if (resumeAi) {
             toggleAiPlay();
         }
     }

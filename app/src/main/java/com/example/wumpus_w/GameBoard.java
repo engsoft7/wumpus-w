@@ -1,5 +1,6 @@
 package com.example.wumpus_w;
 
+import java.util.ArrayDeque;
 import java.util.Random;
 
 public class GameBoard {
@@ -17,6 +18,36 @@ public class GameBoard {
     }
 
     private void initializeBoard() {
+        Random random = new Random();
+        // Sorteia de novo até existir um caminho sem poços até o ouro
+        do {
+            sortRooms(random);
+        } while (!isGoldReachable());
+    }
+
+    /** Diz se dá para chegar ao ouro sem cair em poço (o Wumpus morre com a flecha). */
+    boolean isGoldReachable() {
+        boolean[][] seen = new boolean[GRID_SIZE][GRID_SIZE];
+        ArrayDeque<int[]> queue = new ArrayDeque<>();
+        queue.add(new int[]{0, 0});
+        seen[0][0] = true;
+        int[][] directions = {{-1, 0}, {1, 0}, {0, -1}, {0, 1}};
+        while (!queue.isEmpty()) {
+            int[] room = queue.poll();
+            if (board[room[0]][room[1]] == GOLD) return true;
+            for (int[] d : directions) {
+                int r = room[0] + d[0];
+                int c = room[1] + d[1];
+                int type = getRoom(r, c); // -1 fora do tabuleiro
+                if (type == -1 || type == PIT || seen[r][c]) continue;
+                seen[r][c] = true;
+                queue.add(new int[]{r, c});
+            }
+        }
+        return false;
+    }
+
+    private void sortRooms(Random random) {
         // Limpar tabuleiro
         for (int i = 0; i < GRID_SIZE; i++) {
             for (int j = 0; j < GRID_SIZE; j++) {
@@ -24,8 +55,6 @@ public class GameBoard {
                 visited[i][j] = false;
             }
         }
-
-        Random random = new Random();
 
         // Colocar Wumpus (evitando posição inicial)
         int wumpusRow, wumpusCol;
